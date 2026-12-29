@@ -1,0 +1,103 @@
+{
+  "scroll_speed": 14,
+  "scroll_invert": false,
+  "rumble": true,
+  "dictate": "voxtype record toggle",
+  "dictate_send": "voxtype record toggle --auto-submit",
+  "dictate_cancel": "voxtype record cancel",
+  "dictate_status": "voxtype status",
+  "dictate_hot": "recording",
+  "dictate_busy": "transcribing",
+  "dictate_output": "types",
+  "menu": "omarchy-menu",
+  "screenshot": "omarchy-capture-screenshot fullscreen",
+  "screenshot_pick": "omarchy-capture-screenshot",
+  "wheel": [
+    {
+      "name": "Browser",
+      "icon": "\uf268",
+      "run": "omarchy-launch-browser"
+    },
+    {
+      "name": "Terminal",
+      "icon": "\uf120",
+      "run": "omarchy-launch-terminal"
+    },
+    {
+      "name": "Editor",
+      "icon": "\uf121",
+      "run": "omarchy-launch-editor"
+    },
+    {
+      "name": "Files",
+      "icon": "\uf07b",
+      "run": "omarchy-launch-nautilus"
+    },
+    {
+      "name": "Spotify",
+      "icon": "\uf1bc",
+      "run": "omarchy-launch-spotify"
+    },
+    {
+      "name": "Claude",
+      "icon": "\udb81\udea9",
+      "run": "omarchy-launch-or-focus-webapp Claude https://claude.ai"
+    }
+  ],
+  "radio": [
+    {
+      "band": "Playlists",
+      "shuffle": true,
+      "stations": [
+        {
+          "name": "Today's Top Hits",
+          "artist": "Spotify",
+          "uri": "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M",
+          "art": "https://i.scdn.co/image/ab67706f000000029b225159885d147e0f77859c"
+        },
+        {
+          "name": "RapCaviar",
+          "artist": "Spotify",
+          "uri": "spotify:playlist:37i9dQZF1DX0XUsuxWHRQd",
+          "art": "https://i.scdn.co/image/ab67706f00000002ebd56456ae84dd6f91f644f7"
+        },
+        {
+          "name": "Rock Classics",
+          "artist": "Spotify",
+          "uri": "spotify:playlist:37i9dQZF1DWXRqgorJj26U",
+          "art": "https://i.scdn.co/image/ab67706f00000002694bf33281695f3b7542a09a"
+        },
+        {
+          "name": "lofi beats",
+          "artist": "Spotify",
+          "uri": "spotify:playlist:37i9dQZF1DWWQRwui0ExPn",
+          "art": "https://i.scdn.co/image/ab67706f00000002266beb50b0032b0f140a749e"
+        }
+      ]
+    },
+    {
+      "band": "Albums",
+      "shuffle": false,
+      "stations": [
+        {
+          "name": "The Resistance",
+          "artist": "Muse",
+          "uri": "spotify:album:0eFHYz8NmK75zSplL5qlfM",
+          "art": "https://i.scdn.co/image/ab67616d00001e02b6d4566db0d12894a1a3b7a2"
+        },
+        {
+          "name": "El Camino",
+          "artist": "The Black Keys",
+          "uri": "spotify:album:5DLhV9yOvZ7IxVmljMXtNm",
+          "art": "https://i.scdn.co/image/ab67616d00001e026a21b97de47168df4f0c1993"
+        },
+        {
+          "name": "MINT JAMS",
+          "artist": "CASIOPEA",
+          "uri": "spotify:album:2yvR4wVM1XLEKVad6F3ja9",
+          "art": "https://i.scdn.co/image/ab67616d00001e027423952f612534ca9a341421"
+        }
+      ]
+    }
+  ]
+}

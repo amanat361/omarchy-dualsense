@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "amanat361.dualsense",
+  "name": "DualSense",
+  "version": "0.1.0",
+  "author": "Samin Amanat",
+  "license": "MIT",
+  "description": "Drive Omarchy with a DualSense: workspaces, dictation, an app wheel, and album radio.",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Service.qml" }
+}
