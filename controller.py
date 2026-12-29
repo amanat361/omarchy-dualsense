@@ -22,7 +22,16 @@ KEY_ESC, KEY_TAB, KEY_ENTER, KEY_SHIFT = 1, 15, 28, 42
 KEY_V, KEY_SUPER = 47, 125
 KEY_BACKSPACE, KEY_U, KEY_CTRL, KEY_HOME = 14, 22, 29, 102
 KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN = 103, 105, 106, 108
-KEYS = (KEY_BACKSPACE, KEY_U, KEY_CTRL, KEY_HOME, KEY_V, KEY_SUPER, KEY_ESC, KEY_TAB, KEY_ENTER, KEY_SHIFT, KEY_UP, KEY_LEFT, KEY_RIGHT, KEY_DOWN)
+# Names usable in a config chord such as "ctrl+shift+[".
+CHORD = {"ctrl": KEY_CTRL, "shift": KEY_SHIFT, "alt": 56, "super": KEY_SUPER, "esc": KEY_ESC, "tab": KEY_TAB,
+         "enter": KEY_ENTER, "space": 57, "backspace": KEY_BACKSPACE, "delete": 111, "home": KEY_HOME, "end": 107,
+         "pageup": 104, "pagedown": 109, "up": KEY_UP, "down": KEY_DOWN, "left": KEY_LEFT, "right": KEY_RIGHT}
+for first, row in ((2, "1234567890-="), (16, "qwertyuiop[]"), (30, "asdfghjkl;'`"), (43, "\\zxcvbnm,./")):
+    CHORD.update({name: first + i for i, name in enumerate(row)})
+CHORD.update({f"f{i}": 58 + i for i in range(1, 11)}, f11=87, f12=88)
+KEYS = sorted(set(CHORD.values()))
+# Layers that never take the keyboard; any other open layer is a menu or prompt.
+PASSIVE = re.compile(r"omarchy-(background|bar.*|osd|notifications|dualsense)")
 REL_HWHEEL, REL_WHEEL, REL_WHEEL_HI, REL_HWHEEL_HI = 6, 8, 11, 12
 
 HOLD = 0.30         # D-pad left becomes the radio, R2 shows the Super layer, after this long
@@ -142,6 +151,17 @@ class Output:
                     "ws": w["workspace"]["name"]}
         except (ValueError, KeyError, TypeError, IndexError):
             return None
+
+    def app(self):
+        """The class of the app that would receive a key press, or "" while a menu is open over it."""
+        try:
+            for screen in json.loads(self.hypr("j/layers")).values():
+                for layers in screen["levels"].values():
+                    if any(not PASSIVE.fullmatch(x["namespace"]) for x in layers):
+                        return ""
+            return json.loads(self.hypr("j/activewindow")).get("class", "")
+        except (ValueError, KeyError, TypeError, AttributeError):
+            return ""
 
     def resize(self, axis, step):
         """Grow (step > 0) or shrink the window, whichever side its movable edge is on."""
@@ -320,6 +340,15 @@ class Output:
         self.key(KEY_ENTER, 0)
 
 
+def chord(text):
+    """"ctrl+shift+[" as key codes, the key itself last."""
+    try:
+        return [CHORD[k] for k in text.lower().split("+")]
+    except KeyError as e:
+        log(f"config: unknown key {e} in {text!r}")
+        return None
+
+
 def log(msg):
     print(msg, file=sys.stderr, flush=True)
 
@@ -333,6 +362,8 @@ class Controller:
         self.wheel_sel = -1
         self.last_poke = -1e9
         self.quiet_until = None
+        self.apps = [(re.compile(name, re.I), {b: keys for b, text in buttons.items() if (keys := chord(text))})
+                     for name, buttons in cfg.get("apps", {}).items()]
         self.reset()
 
     def reset(self):
@@ -357,6 +388,7 @@ class Controller:
         self.closing = None  # the window the clear-line ring is drawn on
         self.create_since = None
         self.tune_at = None
+        self.pending = None  # (arrow, chord, when): D-pad down on a button the app remaps
         self.guard_until = 0.0
         self.focus_dir = None
         self.focus_next = 0.0
@@ -367,12 +399,13 @@ class Controller:
         return not self.paused and not self.out.locked()
 
     def tap(self, code, mod=None):
-        if mod:
-            self.out.key(mod, 1)
+        mods = mod if isinstance(mod, list) else [mod] if mod else []
+        for m in mods:
+            self.out.key(m, 1)
         self.out.key(code, 1)
         self.out.key(code, 0)
-        if mod:
-            self.out.key(mod, 0)
+        for m in reversed(mods):
+            self.out.key(m, 0)
         self.last_poke = self.clock()
 
     def poke(self):
@@ -474,6 +507,9 @@ class Controller:
         old, self.hat[axis] = self.hat[axis], value
         if axis == HATX and old == -1 and value != -1:
             self.left_up()
+        pending, self.pending = self.pending, None
+        if pending and not value and self.layer_since is None and not self.wheel and self.live():
+            self.tap(pending[1][-1], mod=pending[1][:-1])
         for code, a, v in ((KEY_UP, HATY, -1), (KEY_DOWN, HATY, 1), (KEY_RIGHT, HATX, 1)):
             if a == axis and value != v:
                 self.hold(code, False)
@@ -491,7 +527,17 @@ class Controller:
         if axis == HATX and value == -1:
             self.left_since = self.clock()
         else:
-            self.hold({(HATY, -1): KEY_UP, (HATY, 1): KEY_DOWN, (HATX, 1): KEY_RIGHT}[axis, value], True)
+            name, code = {(HATY, -1): ("up", KEY_UP), (HATY, 1): ("down", KEY_DOWN), (HATX, 1): ("right", KEY_RIGHT)}[axis, value]
+            keys = self.remap(name)
+            if keys:
+                self.pending = (code, keys, self.clock())  # chord on release, plain arrow if held
+            else:
+                self.hold(code, True)
+
+    def remap(self, button):
+        """The focused app's own chord for a D-pad button, from "apps" in the config."""
+        app = self.out.app() if self.apps else ""
+        return next((b[button] for name, b in self.apps if app and button in b and name.search(app)), None)
 
     # --- app wheel
     def open_wheel(self):
@@ -658,7 +704,7 @@ class Controller:
 
     # --- time
     def busy(self):
-        return self.left_since is not None or self.layer_since is not None or self.ps_since is not None or self.circle_since is not None or self.create_since is not None or self.tune_at is not None or any(self.axes.values())
+        return self.left_since is not None or self.layer_since is not None or self.ps_since is not None or self.circle_since is not None or self.create_since is not None or self.tune_at is not None or self.pending is not None or any(self.axes.values())
 
     def tick(self, dt):
         now = self.clock()
@@ -672,6 +718,10 @@ class Controller:
         if self.layer_since is not None and now >= self.grab_check and self.live():
             if self.grab or now - self.layer_since >= HOLD:
                 self.outline()
+        if self.pending and now - self.pending[2] >= HOLD:
+            code, self.pending = self.pending[0], None
+            if self.live() and self.layer_since is None and not self.wheel:
+                self.hold(code, True)
         if self.create_since is not None and now - self.create_since >= PICK:
             self.create_since = None
             if self.live():

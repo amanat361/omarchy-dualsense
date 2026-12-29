@@ -12,6 +12,12 @@
   "menu": "omarchy-menu",
   "screenshot": "omarchy-capture-screenshot fullscreen",
   "screenshot_pick": "omarchy-capture-screenshot",
+  "apps": {
+    "t3code": {
+      "up": "ctrl+shift+[",
+      "down": "ctrl+shift+]"
+    }
+  },
   "wheel": [
     {
       "name": "Browser",

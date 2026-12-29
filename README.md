@@ -46,6 +46,9 @@ Triangle is fullscreen, Circle closes, Square dictates and sends.
 
 **In the radio:** L1 / R1 change station, L2 / R2 change band, Cross plays or pauses, Circle and Square skip.
 
+**In T3 Code:** tap D-pad up / down for the previous / next thread, hold for normal arrows. Remap up, down
+and right for any app under `apps` in `config.json`.
+
 Hold PS to pause it before playing a game.
 
 MIT licensed.

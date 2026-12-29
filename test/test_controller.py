@@ -5,9 +5,10 @@ import controller as c
 EXAMPLE = c.HERE / "config.example.json"
 
 class Fake:
-    def __init__(self): self.calls, self.lock, self.win = [], False, 'a'
+    def __init__(self): self.calls, self.lock, self.win, self.cls = [], False, 'a', 'foot'
     def window(self): return self.win and dict(address=self.win, x=0, y=0, w=9, h=9)
     def locked(self): return self.lock
+    def app(self): return self.cls
     def __getattr__(self, n): return lambda *a, **k: self.calls.append((n, *a, *([k] if k else [])))
 
 class T(unittest.TestCase):
@@ -108,6 +109,32 @@ class T(unittest.TestCase):
         self.adv(1); self.assertEqual(self.named("quiet_spotify"), [("quiet_spotify", True)])
         self.adv(3); self.assertEqual(self.named("quiet_spotify")[-1], ("quiet_spotify", False))
     def moves(self): return [x[1] for x in self.named("dispatch")]
+    def test_app_remap(self):
+        k = lambda: [x[1:] for x in self.named("key")]
+        self.o.cls = "com.t3tools.T3Code"
+        self.p.event(3, c.HATY, 1); self.adv(.1); self.assertEqual(k(), []); self.p.event(3, c.HATY, 0); self.adv(1)
+        self.assertEqual(k(), [(29, 1), (42, 1), (27, 1), (27, 0), (42, 0), (29, 0)]); self.o.calls.clear()
+        self.p.event(3, c.HATY, -1); self.p.event(3, c.HATY, 0)
+        self.assertEqual(k()[2], (26, 1)); self.o.calls.clear()
+        self.p.event(3, c.HATY, -1); self.adv(.35); self.p.event(3, c.HATY, 0)  # held: the real arrow
+        self.assertEqual(k(), [(103, 1), (103, 0)]); self.o.calls.clear()
+        self.p.event(3, c.HATY, 1); self.press(c.R2); self.p.event(3, c.HATY, 0)  # became a resize
+        self.p.event(3, c.HATY, 0); self.adv(1); self.rel(c.R2); self.assertEqual(k(), []); self.o.calls.clear()
+        self.p.event(3, c.HATY, 1); self.o.lock = True; self.p.event(3, c.HATY, 0); self.o.lock = False
+        self.assertEqual(k(), [])
+        self.o.cls = ""; self.p.event(3, c.HATY, 1); self.p.event(3, c.HATY, 0)  # a menu is open on top
+        self.assertEqual(k(), [(108, 1), (108, 0)])
+    def test_chords(self):
+        self.assertEqual(c.chord("Ctrl+Shift+["), [29, 42, 26])
+        self.assertEqual([c.chord(x)[0] for x in "z/;`\\0m"] + c.chord("f12"), [44, 53, 39, 41, 43, 11, 50, 88])
+        err, c.log = c.log, lambda m: None
+        try: self.assertIsNone(c.chord("ctrl+nope"))
+        finally: c.log = err
+    def test_menu_over_app(self):
+        o = c.Output.__new__(c.Output)
+        for ns, want in (("omarchy-bar", "T3Code"), ("omarchy-dualsense", "T3Code"), ("omarchy-menu", "")):
+            o.hypr = lambda q: c.json.dumps({"x": {"levels": {"3": [{"namespace": ns}]}}} if "layers" in q else {"class": "T3Code"})
+            self.assertEqual(o.app(), want)
     def test_down_is_a_plain_arrow(self):
         self.p.event(3, c.HATY, 1); self.adv(1); self.p.event(3, c.HATY, 0)
         self.assertEqual(self.named("key"), [("key", 108, 1), ("key", 108, 0)])
