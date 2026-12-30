@@ -1,4 +1,4 @@
-# DualSense for Omarchy
+# DualSense GTA6 Style
 
 ![A DualSense controller next to the app wheel](preview.png)
 
@@ -59,4 +59,4 @@ and right for any app under `apps` in `config.json`.
 
 Hold PS to pause it before playing a game.
 
-MIT licensed.
+MIT licensed. A fan project, not affiliated with Rockstar Games or Sony.
