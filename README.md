@@ -1,5 +1,7 @@
 # DualSense for Omarchy
 
+![A DualSense controller next to the app wheel](preview.png)
+
 Run your [Omarchy](https://omarchy.org) desktop from the couch with a PS5 controller: workspaces,
 windows, dictation, a weapon-wheel app launcher, and a GTA-style Spotify radio.
 
@@ -9,6 +11,12 @@ windows, dictation, a weapon-wheel app launcher, and a GTA-style Spotify radio.
 
 Plug in the controller and press **PS** for the button guide. You need Omarchy 4 and either
 `ydotool` or `steam-devices` installed, so the plugin is allowed to type.
+
+Dictation uses `voxtype` and the radio uses the Spotify app. Everything else works without them.
+
+## Remove
+
+    omarchy plugin remove amanat361.dualsense
 
 ## Make it yours
 
